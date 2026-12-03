@@ -1,0 +1,15 @@
+# Release binary assets are published via GitHub Releases, not tracked in Git
+release_assets/
+wheels/
+*.whl
+
+# Runtime artifacts & Python caches
+*.orion
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.DS_Store
+Thumbs.db
