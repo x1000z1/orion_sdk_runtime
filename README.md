@@ -11,7 +11,7 @@
 <p align="center">
   <img alt="Version" src="https://img.shields.io/badge/version-0.0.1.1-2563eb" />
   <img alt="Python" src="https://img.shields.io/badge/python-3.9%20--%203.14%2B%20(abi3)-0f172a" />
-  <img alt="Platform" src="https://img.shields.io/badge/platform-Windows%20x64%20%7C%20Linux%20x64-059669" />
+  <img alt="Platform" src="https://img.shields.io/badge/platform-Windows%20x64%20%7C%20Linux%20x64%20%7C%20Linux%20ARM64-059669" />
   <img alt="License" src="https://img.shields.io/badge/license-Non--Commercial%20EULA-64748b" />
 </p>
 
@@ -33,7 +33,10 @@ Unlike conventional tensor frameworks that multiply dense floating-point matrice
 
 ## System Requirements
 
-- **OS (64-bit `x86_64`):** Windows 10/11 (`win_amd64`) or Linux (`manylinux2014_x86_64`, glibc `>= 2.17`)
+- **OS (64-bit):**
+  - Windows 10/11 (`win_amd64`)
+  - Linux `x86_64` (`manylinux2014_x86_64`, glibc `>= 2.17`)
+  - Linux `ARM64` (`manylinux2014_aarch64`, glibc `>= 2.17` — Raspberry Pi 4/5 64-bit, NVIDIA Jetson, ARM servers)
 - **Python:** `>= 3.9` (Limited API `cp39-abi3` — one wheel supports Python 3.9 through 3.14+)
 - **Hardware:** Standard CPU only (no GPU, no external Python packages)
 
@@ -51,6 +54,11 @@ pip install https://github.com/x1000z1/orion_sdk_runtime/releases/download/v0.0.
 **Linux (`x86_64`, `manylinux2014`):**
 ```bash
 pip install https://github.com/x1000z1/orion_sdk_runtime/releases/download/v0.0.1.1/orion_sdk-0.0.1.1-cp39-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl
+```
+
+**Linux ARM64 / Raspberry Pi 4 & 5 64-bit (`aarch64`, `manylinux2014`):**
+```bash
+pip install https://github.com/x1000z1/orion_sdk_runtime/releases/download/v0.0.1.1/orion_sdk-0.0.1.1-cp39-abi3-manylinux2014_aarch64.manylinux_2_17_aarch64.whl
 ```
 
 You can also download the `.whl` packages and `SHA256SUMS.txt` manually from the [Releases page](https://github.com/x1000z1/orion_sdk_runtime/releases).
