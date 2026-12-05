@@ -1,4 +1,4 @@
-# Orion SDK — Practical Cookbook (`0.0.1`)
+# Orion SDK — Practical Cookbook (`0.0.1.1`)
 
 Hands-on guide to using **`orion_sdk`** effectively: how to think about signals, how to encode your own data, which preset fits which task, verified copy-paste recipes, and the most common pitfalls to avoid.
 
@@ -55,6 +55,7 @@ flowchart LR
 
 | Goal | Recommended Mechanism | Key Detail |
 | :--- | :--- | :--- |
+| **Parallel multi-output islands / sensorimotor RL** | `Presets.sensorimotor()` | Columnar focus (`column_focus`), local Mexican-hat inhibition (`output_inhibition_*`), and lazy output homeostasis (`output_homeostasis*`) |
 | **Pattern completion / noise-tolerant recall** | `Presets.memory()` + `modulate(+40)` | Train strong bursts, consolidate with `modulate(+40)`, probe with weak 2-channel cues (`level=12–25`) |
 | **Multi-node novelty gating** | `Network` + `kind="novelty"` + `kind="feedback"` | Top-down feedback suppresses expected background; novel events pass at full gain |
 | **Offline knowledge transfer** | `Network.replay(src, dst)` | Consolidates stored entries from `src` into durable locked links in `dst` |
@@ -115,9 +116,42 @@ with Session(lanes=30) as s:
 
 ---
 
-## 5. Verified Recipes (`orion-sdk 0.0.1`)
+## 5. Verified Recipes (`orion-sdk 0.0.1.1`)
 
-All snippets below are self-contained and verified against `orion-sdk 0.0.1`.
+All snippets below are self-contained and verified against `orion-sdk 0.0.1.1`.
+
+### Recipe 0: Parallel Multi-Output Islands (`column_focus` + Mexican-Hat)
+
+Two independent input bands (`[0, 1, 2, 3]` and `[8, 9, 10, 11]`) drive two independent output islands in parallel without flooding the middle channels:
+
+```python
+from orion_sdk import Session, make_pattern
+
+pat = make_pattern(count=4, level=220, start=0, step=4)
+in_a = [0, 1, 2, 3]
+in_b = [8, 9, 10, 11]
+
+def probe(chs: list[int]) -> list[int]:
+    with Session(lanes=30) as s:
+        s.configure(
+            column_focus=255,
+            output_inhibition_radius=1,
+            output_inhibition_gain=90,
+        )
+        bands = [0, 0, 0]
+        for _ in range(3):
+            s.send_many(chs, pat, base_lane=5, stride=1)
+            rep = s.run_until_idle(max_steps=1500)
+            for ev in rep.committed_events:
+                bands[ev.channel // 3] += 1
+        return bands
+
+print("A    :", probe(in_a))        # [10, 0, 0]
+print("B    :", probe(in_b))        # [0, 0, 11]
+print("A + B:", probe(in_a + in_b)) # [12, 0, 11]
+```
+
+---
 
 ### Recipe 1: Associative Memory & Pattern Completion
 
@@ -210,42 +244,54 @@ Round 3: committed=99, novelty=22, feedback=3, routed=267
 
 ---
 
-### Recipe 3: Clean Offline Consolidation (`replay()`)
+### Recipe 3: Clean Selective Offline Consolidation (`replay()`)
 
-Train node `0` without connecting it directly to node `2`, then run offline `net.replay(0, 2, cycles=3)` to consolidate stored entries into durable locked links in node `2`. Compare against an identical network without `replay()`.
+Train node `0` exclusively on pattern `A` (`[0, 1, 2, 3]`) with `column_focus=255`, transfer via `net.replay(0, 2, cycles=5)`, save a bundle, and probe clean restored copies with weak cues (`level=16`) for trained `A` vs unseen `B` (`[8, 9, 10, 11]`).
 
 ```python
+import tempfile
+from pathlib import Path
 from orion_sdk import Network, Presets, make_pattern
 
-channels = [2, 3, 6, 7, 10, 11]
-pat = make_pattern(count=4, level=200, start=0, step=4)
+pat = make_pattern(count=4, level=210, start=0, step=4)
+in_a = [0, 1, 2, 3]
 
-def run_experiment(do_replay: bool) -> tuple[int, int]:
-    with Network(nodes=3, lanes=30, threads=1) as net:
-        net.configure_node(0, **Presets.memory(memory_slots=8, memory_recall=120))
-        for _ in range(5):
-            net.send_many(0, channels, pat, base_lane=5, stride=1)
-            net.run_until_idle(max_steps=1500)
-            net.modulate_node(0, +40)
+with Network(nodes=3, lanes=30, threads=1) as net:
+    net.configure_node(0, **Presets.memory(memory_slots=8, memory_recall=120), column_focus=255)
+    net.configure_node(2, **Presets.memory(memory_slots=8, memory_recall=120), column_focus=255)
 
-        if do_replay:
-            net.replay(0, 2, cycles=3, max_steps=2000)
+    for _ in range(5):
+        net.send_many(0, in_a, pat, base_lane=5, stride=0)
+        net.run_until_idle(max_steps=1500)
+        net.modulate_node(0, +40)
 
-        locked = net.node_state(2).locked_links
-        net.send(2, 2, lane=5, level=180)
-        net.send(2, 6, lane=5, level=180)
-        net.send(2, 10, lane=5, level=180)
-        committed = len(net.run_until_idle(max_steps=1500).committed_for(2))
-        return locked, committed
+    cons = net.replay(0, 2, cycles=5, max_steps=2000)
+    net.modulate_node(2, +40)
 
-print("Without replay (locked, committed):", run_experiment(False))
-print("With replay    (locked, committed):", run_experiment(True))
+    with tempfile.TemporaryDirectory() as tmp:
+        bdir = Path(tmp) / "replay_bundle"
+        net.save_bundle(bdir)
+
+        with Network.from_bundle(bdir) as n_a:
+            n_a.send(2, 0, lane=5, level=16)
+            n_a.send(2, 2, lane=5, level=16)
+            evs_a = n_a.run_until_idle(max_steps=1500).committed_for(2)
+
+        with Network.from_bundle(bdir) as n_b:
+            n_b.send(2, 8, lane=5, level=16)
+            n_b.send(2, 10, lane=5, level=16)
+            evs_b = n_b.run_until_idle(max_steps=1500).committed_for(2)
+
+print("Locked in node 2:", cons.target_locked_after)
+print("Probe A (trained):", [sum(1 for e in evs_a if e.channel // 3 == i) for i in range(3)])
+print("Probe B (unseen) :", [sum(1 for e in evs_b if e.channel // 3 == i) for i in range(3)])
 ```
 
-Expected output (`0.0.1`):
+Expected output (`0.0.1.1`):
 ```text
-Without replay (locked, committed): (0, 0)
-With replay    (locked, committed): (1838, 18)
+Locked in node 2: 470
+Probe A (trained): [6, 0, 0]
+Probe B (unseen) : [0, 0, 0]
 ```
 
 ---
@@ -393,6 +439,10 @@ Worker lane=16: committed=7, active_links=61803
    - When measuring knowledge transfer into a target node, keep the target node unconfigured (or tuned conservatively) before `replay()` so baseline responses stay quiet and the post-replay contrast is clear.
 5. **Using `run_until_idle()` in streaming tasks:**
    - `run_until_idle()` drains all activity to zero. For continuous streams where echoes should bridge consecutive frames, use `run_window(steps=...)` instead.
+6. **Practical tips for long runs & RL:**
+   - **Combine presets:** every preset returns a plain `dict`, e.g. `s.configure(**Presets.sensorimotor(), **Presets.biological())`.
+   - **Long sessions:** enable `Presets.biological()` and call `s.compact()` periodically to reclaim dormant memory.
+   - **Fast episode reset in RL:** call `s.clear_pending()` to return immediately to `is_idle == True` without losing learned links.
 
 ### Quick Diagnostics
 

@@ -1,6 +1,6 @@
-# Orion SDK (Python) — Researcher's Guide (`0.0.1`)
+# Orion SDK (Python) — Researcher's Guide (`0.0.1.1`)
 
-Complete reference for the public Python API of **`orion_sdk` (`0.0.1`)**, covering mental model, presets (`Presets`), pattern generation (`make_pattern`), single-session processing (`Session`), multi-node networks (`Network`), binary persistence (`.orion` files & bundles), data structures, exceptions, and FAQ.
+Complete reference for the public Python API of **`orion_sdk` (`0.0.1.1`)**, covering mental model, presets (`Presets`), pattern generation (`make_pattern`), single-session processing (`Session`), multi-node networks (`Network`), binary persistence (`.orion` files & bundles), data structures, exceptions, and FAQ.
 
 > **Note:** `orion_sdk` is distributed as a self-contained native CPU runtime (black-box binary). This guide documents exclusively the public Python interface needed to design, run, and evaluate experiments.
 
@@ -64,7 +64,7 @@ Create a session with `Session(lanes=30)` (alias `OrionSDK`) or load an existing
 
 ### 3.4. `Session.configure(...)` Parameters
 
-All 34 keyword parameters are optional (`None` leaves the current value unchanged):
+All 39 keyword parameters are optional (`None` leaves the current value unchanged):
 
 - **Execution & Exploration:** `step_guard` (`0..u32`, safety damping horizon), `lane_mixing` (`bool`), `noise` (`0..255`, deterministic jitter), `hold_cycles` (`0..u16`).
 - **Modulation (`modulate`):** `modulation_gain`, `modulation_decay`, `modulation_retain` (`0..255`).
@@ -78,6 +78,12 @@ All 34 keyword parameters are optional (`None` leaves the current value unchange
   - `recall_hops` (`1..8`, default `1`) — maximum chained recall hops (`A -> B -> C`) per episode when memory and reverberation are enabled.
   - `hypothesis_switch` (`0..255`, `0` = off) — speed of abandoning an unconfirmed hypothesis under sustained dissonance.
   - `efference_gain` (`0..255`, `0` = off) — internal feedback echo emitted automatically when an output channel commits (`committed == True`).
+- **Sensorimotor Selectivity (`Presets.sensorimotor()`):**
+  - `column_focus` (`0..255`, `0` = off) — `O(1)` directional propagation focus keeping disjoint input bands separated into parallel output islands (`255` = strict parallel bands).
+  - `output_inhibition_radius` (`0..255`, `0` = global reset) — local Mexican-hat lateral inhibition radius on the output boundary (`O(radius)` per trigger, preserving distant parallel output islands).
+  - `output_inhibition_gain` (`0..255`, `0` = off) — suppression subtracted from neighboring output channels within `1..=output_inhibition_radius`.
+  - `output_homeostasis` (`0..255`, `0` = off) — per-channel threshold boost after each commit to prevent single-channel lock-in in RL/exploration (keep `0` for tonic outputs).
+  - `output_homeostasis_decay` (`0..255`, `0` = off) — lazy decay rate returning boosted output thresholds to baseline during silence (`0%` CPU).
 
 > **Multi-threading tip:** Native `Session` calls release Python's GIL, so independent sessions scale cleanly across CPU cores with `concurrent.futures.ThreadPoolExecutor`.
 

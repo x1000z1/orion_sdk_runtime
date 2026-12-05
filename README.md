@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <img alt="Version" src="https://img.shields.io/badge/version-0.0.1-2563eb" />
+  <img alt="Version" src="https://img.shields.io/badge/version-0.0.1.1-2563eb" />
   <img alt="Python" src="https://img.shields.io/badge/python-3.9%20--%203.14%2B%20(abi3)-0f172a" />
   <img alt="Platform" src="https://img.shields.io/badge/platform-Windows%20x64%20%7C%20Linux%20x64-059669" />
   <img alt="License" src="https://img.shields.io/badge/license-Non--Commercial%20EULA-64748b" />
@@ -41,16 +41,16 @@ Unlike conventional tensor frameworks that multiply dense floating-point matrice
 
 ## Installation
 
-Install the prebuilt wheel for your platform directly from [GitHub Releases (`v0.0.1`)](https://github.com/x1000z1/orion_sdk_runtime/releases/tag/v0.0.1):
+Install the prebuilt wheel for your platform directly from [GitHub Releases (`v0.0.1.1`)](https://github.com/x1000z1/orion_sdk_runtime/releases/tag/v0.0.1.1):
 
 **Windows (x64):**
 ```bash
-pip install https://github.com/x1000z1/orion_sdk_runtime/releases/download/v0.0.1/orion_sdk-0.0.1-cp39-abi3-win_amd64.whl
+pip install https://github.com/x1000z1/orion_sdk_runtime/releases/download/v0.0.1.1/orion_sdk-0.0.1.1-cp39-abi3-win_amd64.whl
 ```
 
 **Linux (`x86_64`, `manylinux2014`):**
 ```bash
-pip install https://github.com/x1000z1/orion_sdk_runtime/releases/download/v0.0.1/orion_sdk-0.0.1-cp39-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl
+pip install https://github.com/x1000z1/orion_sdk_runtime/releases/download/v0.0.1.1/orion_sdk-0.0.1.1-cp39-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl
 ```
 
 You can also download the `.whl` packages and `SHA256SUMS.txt` manually from the [Releases page](https://github.com/x1000z1/orion_sdk_runtime/releases).
@@ -127,12 +127,13 @@ with Network(nodes=3, lanes=30, threads=4) as net:
 
 ---
 
-## Key Capabilities (`0.0.1`)
+## Key Capabilities (`0.0.1.1`)
 
 | Capability | API Entry Point | Description |
 | :--- | :--- | :--- |
 | **Episodic & Streaming Modes** | `step()`, `run_until_idle()`, `run_window()` | Run single event steps, settle cleanly to idle, or process continuous live streams |
 | **Signal Encoding** | `send()`, `send_sequence()`, `send_many()`, `make_pattern()` | Submit timed `(delay, level)` bursts across channels and phase lanes (`0..lanes-1`) |
+| **Selective Sensorimotor Core** | `Presets.sensorimotor()`, `column_focus`, `output_inhibition_*`, `output_homeostasis*` | Parallel multi-output activity islands, local Mexican-hat lateral inhibition (`O(radius)`), and lazy output threshold homeostasis (`0%` CPU in silence) |
 | **Memory & Pattern Completion** | `Presets.memory()`, `memory_stats()` | Store compact temporal patterns and reconstruct responses from partial cues |
 | **Working Memory & Habituation** | `Presets.working_memory()`, `Presets.habituation()` | Retain short-term context across gaps or break out of repetitive loops |
 | **Biological Sparsity** | `Presets.biological()` | Prune redundant links, cap outgoing fan-out, and contract mature paths for faster CPU execution |
