@@ -144,7 +144,8 @@ with Network(nodes=3, lanes=30, threads=4) as net:
 
 ## Documentation & Examples
 
-- Full Researcher's API Guide: [`ORION_SDK_GUIDE.md`](ORION_SDK_GUIDE.md)
+- Practical Cookbook (encoding patterns, 7 verified recipes & pitfalls): [`COOKBOOK.md`](COOKBOOK.md)
+- Full Researcher's API Reference: [`ORION_SDK_GUIDE.md`](ORION_SDK_GUIDE.md)
 - Runnable scripts:
   - [`examples/quickstart.py`](examples/quickstart.py) — episodic, streaming, predictive self-modulation, and `.orion` roundtrip
   - [`examples/multi_node_network.py`](examples/multi_node_network.py) — 3-node parallel `Network`, priority router, `replay()`, and bundle persistence
